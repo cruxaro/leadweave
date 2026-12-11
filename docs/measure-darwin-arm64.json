@@ -1,0 +1,129 @@
+{
+  "system": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "scipy": "1.18.1",
+  "scenarios": {
+    "Before": {
+      "status": "optimal",
+      "p50_ms": 8.826,
+      "p95_ms": 9.335,
+      "samples_ms": [
+        9.139,
+        8.827,
+        8.454,
+        9.335,
+        9.157,
+        8.839,
+        8.622,
+        8.701,
+        8.826,
+        8.57,
+        9.009,
+        8.97,
+        8.666,
+        8.698,
+        8.692
+      ],
+      "totals": {
+        "demand": 550,
+        "shortage": 0,
+        "purchase": 181147,
+        "holding": 798,
+        "shortage_cost": 0,
+        "served": 550,
+        "fill_pct": 100.0,
+        "objective": 181945
+      },
+      "stress_shortage": 79
+    },
+    "Outage": {
+      "status": "optimal",
+      "p50_ms": 4.06,
+      "p95_ms": 4.511,
+      "samples_ms": [
+        4.407,
+        4.06,
+        4.202,
+        4.145,
+        4.084,
+        4.027,
+        3.796,
+        4.099,
+        4.055,
+        4.161,
+        4.511,
+        3.541,
+        3.551,
+        3.347,
+        3.311
+      ],
+      "totals": {
+        "demand": 550,
+        "shortage": 19,
+        "purchase": 176342,
+        "holding": 4807,
+        "shortage_cost": 44650,
+        "served": 531,
+        "fill_pct": 96.55,
+        "objective": 225799
+      },
+      "stress_shortage": 98
+    },
+    "Alternate": {
+      "status": "optimal",
+      "p50_ms": 7.337,
+      "p95_ms": 7.499,
+      "samples_ms": [
+        7.484,
+        7.467,
+        7.337,
+        7.124,
+        7.461,
+        7.216,
+        7.076,
+        7.499,
+        7.329,
+        7.48,
+        7.331,
+        7.449,
+        7.334,
+        7.418,
+        7.228
+      ],
+      "totals": {
+        "demand": 550,
+        "shortage": 0,
+        "purchase": 191732,
+        "holding": 4807,
+        "shortage_cost": 0,
+        "served": 550,
+        "fill_pct": 100.0,
+        "objective": 196539
+      },
+      "stress_shortage": 79
+    }
+  },
+  "holdout": [
+    {
+      "sku": "Seal",
+      "site": "east",
+      "scored": 8,
+      "persistence_mae": 1.0,
+      "selected_mae": 0.0
+    },
+    {
+      "sku": "Valve",
+      "site": "east",
+      "scored": 7,
+      "persistence_mae": 0.0,
+      "selected_mae": 0.0
+    },
+    {
+      "sku": "Seal",
+      "site": "west",
+      "scored": 8,
+      "persistence_mae": 0.0,
+      "selected_mae": 0.0
+    }
+  ]
+}
