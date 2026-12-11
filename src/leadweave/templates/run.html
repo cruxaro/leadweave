@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% block content %}
+<a class="back" href="{{ url_for('network',key=run.network) }}">← {{ network.name }}</a>
+<div class="head"><div><h1>{{ run.name }}</h1><p>Events known through {{ run.scenario.known_on }} · {{ network.periods }}-week horizon</p></div>
+<a href="{{ url_for('record',run=run.id) }}">Export replay record</a></div>
+{% if result.status=='optimal' %}
+<div class="metrics" aria-label="Plan outcomes">
+<div><span>Fill rate</span><strong>{{ result.totals.fill_pct|string + '%' if result.totals.fill_pct is not none else 'No demand' }}</strong></div>
+<div><span>Unserved units</span><strong>{{ result.totals.shortage }}</strong></div>
+<div><span>Purchases</span><strong>{{ result.totals.purchase|money }}</strong></div>
+<div><span>Stress shortfall</span><strong>{{ result.stress.shortage }}</strong></div>
+</div>
+{% else %}<div class="notice"><strong>Infeasible</strong><p>{{ result.detail }}</p></div>{% endif %}
+<div class="split">
+<div class="stack">
+{% if result.status=='optimal' %}
+<section class="panel"><div class="bar"><div><h2>Inventory projection</h2><p>Opening stock, receipts, forecast demand and closing stock by week</p></div></div>
+<div class="scroll tall" tabindex="0" role="region" aria-label="Weekly inventory projection"><table><thead><tr>
+<th scope="col">Week</th><th scope="col">Item</th><th scope="col">Opening</th><th scope="col">Receipts</th><th scope="col">Demand</th><th scope="col">Short</th><th scope="col">Closing</th></tr></thead>
+<tbody>{% for row in result.ledger %}<tr{% if row.shortage %} class="risk"{% endif %}><th scope="row">{{ network.week_date(row.week) }}</th>
+<td>{{ row.sku }} · {{ row.site }}</td><td>{{ row.opening }}</td><td>{{ row.planned + row.committed }}</td><td>{{ row.demand }}</td>
+<td>{{ row.shortage }}</td><td>{{ row.closing }}</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><div class="bar"><div><h2>Shipment recommendations</h2><p>Integer dispatch quantities with planned arrival and cost</p></div></div>
+{% if result.shipments %}<div class="scroll tall" tabindex="0" role="region" aria-label="Recommended shipments"><table><thead><tr>
+<th scope="col">Lane</th><th scope="col">Ship</th><th scope="col">Arrive</th><th scope="col">Units</th><th scope="col">Cost</th></tr></thead><tbody>
+{% for row in result.shipments %}<tr><th scope="row">{{ row.lane }}{% if row.alternate %}<small>Alternate</small>{% endif %}</th>
+<td>{{ network.week_date(row.depart) }}</td><td>{{ network.week_date(row.arrive) }}</td><td>{{ row.units }}</td><td>{{ row.cost|money }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="blank">No dispatches are scheduled in this plan.</div>{% endif %}</section>
+<details class="panel inset"><summary>Inspect fixed-order stress replay</summary>
+<p>{{ result.stress.shortage }} units unserved under P90 lead times and high demand. {{ result.stress.overflow|length }} site-week overflow observations.</p>
+<div class="scroll tall" tabindex="0" role="region" aria-label="Fixed-order stress replay"><table><thead><tr><th scope="col">Week</th><th scope="col">Item</th><th scope="col">Demand</th><th scope="col">Short</th><th scope="col">Closing</th></tr></thead><tbody>
+{% for row in result.stress.ledger %}<tr><th scope="row">{{ network.week_date(row.week) }}</th><td>{{ row.sku }} · {{ row.site }}</td><td>{{ row.demand }}</td><td>{{ row.shortage }}</td><td>{{ row.closing }}</td></tr>{% endfor %}
+</tbody></table></div></details>
+{% endif %}
+<section class="panel"><div class="bar"><h2>Forecast evaluation</h2></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Forecast methods and evaluation"><table><thead><tr>
+<th scope="col">Item</th><th scope="col">Selected method</th><th scope="col">Persistence MAE</th><th scope="col">Drift MAE</th><th scope="col">Scored weeks</th></tr></thead><tbody>
+{% for f in result.forecasts %}<tr><th scope="row">{{ f.sku }} · {{ f.site }}</th><td>{{ f.method|replace('_',' ') }}</td>
+<td>{{ f.baseline_mae if f.baseline_mae is not none else 'Unavailable' }}</td><td>{{ f.drift_mae if f.drift_mae is not none else 'Unavailable' }}</td><td>{{ f.evaluation_count }}</td></tr>{% endfor %}
+</tbody></table></div></section>
+<details class="panel inset"><summary>Inspect capacity and lane inputs</summary>
+<div class="scroll tall" tabindex="0" role="region" aria-label="Supplier capacity"><table><thead><tr>
+<th scope="col">Supplier</th><th scope="col">Week</th><th scope="col">Capacity</th><th scope="col">Disruption</th></tr></thead><tbody>
+{% for c in result.capacity %}<tr><th scope="row">{{ c.supplier }}</th><td>{{ network.week_date(c.week) }}</td><td>{{ c.units }}</td><td>{{ c.causes|join(', ') or '—' }}</td></tr>{% endfor %}
+</tbody></table></div>
+<ul>{% for lane in result.lanes %}<li>{{ lane.id }} · {{ lane.lead }} weeks selected · {{ lane.samples|join(', ') }} observed · {{ lane.unit_cost|money }}/unit</li>{% endfor %}</ul></details>
+</div><aside class="stack">
+<section class="panel inset"><h2>Scenario assumptions</h2><dl>
+<dt>Lead times</dt><dd>{{ run.scenario.lead }}</dd><dt>Demand</dt><dd>{{ run.scenario.demand }}</dd>
+<dt>Alternate lanes</dt><dd>{{ 'Enabled' if run.scenario.allow_alternates else 'Disabled' }}</dd>
+<dt>Minimum fill</dt><dd>{{ run.scenario.min_service }}%</dd><dt>Purchase ceiling</dt><dd>{{ run.scenario.spend_limit|money if run.scenario.spend_limit is not none else 'Unbounded' }}</dd>
+<dt>Observed disruptions</dt><dd>{{ events|join(', ') or 'None' }}</dd></dl>
+{% if result.warnings %}<ul class="issues">{% for warning in result.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}</section>
+{% if choices %}<section class="panel inset"><h2>Compare scenarios</h2><form class="form" action="{{ url_for('compare') }}">
+<input type="hidden" name="left" value="{{ run.id }}"><label for="right">Compare with</label>
+<select id="right" name="right">{% for row in choices %}<option value="{{ row.id }}">{{ row.name }}</option>{% endfor %}</select>
+<button>Compare</button></form></section>{% endif %}
+</aside></div>
+{% endblock %}

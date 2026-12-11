@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling==1.28.0"]
+build-backend = "hatchling.build"
+[project]
+name = "leadweave"
+version = "0.1.0rc1"
+description = "Weekly supply planning with what-if allocation and disruption replay"
+requires-python = ">=3.12"
+dependencies = ["Flask>=3.1.3,<4", "waitress>=3.0.2,<4", "scipy>=1.17,<2", "pydantic>=2.12,<3"]
+license = "MIT"
+license-files = ["LICENSE"]
+[project.scripts]
+leadweave = "leadweave.cli:main"
+[dependency-groups]
+dev = ["pytest>=9,<10", "ruff>=0.15,<1", "pip-audit>=2.9,<3"]
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+[tool.pytest.ini_options]
+testpaths=["tests"]

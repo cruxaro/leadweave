@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block content %}
+<a class="back" href="{{ url_for('detail',run=left.id) }}">← {{ left.name }}</a>
+<div class="head"><div><h1>Scenario comparison</h1><p>{{ network.name }} · {{ network.periods }} weeks from {{ network.start }}</p></div></div>
+<section class="panel">
+<div class="bar"><h2>Assumptions and outcomes</h2></div><div class="scroll" tabindex="0" role="region" aria-label="Scenario comparison table">
+<table class="comparison"><thead><tr><th scope="col">Measure</th><th scope="col"><a href="{{ url_for('detail',run=left.id) }}">{{ left.name }}</a></th>
+<th scope="col"><a href="{{ url_for('detail',run=right.id) }}">{{ right.name }}</a></th>{% if deltas %}<th scope="col">Change</th>{% endif %}</tr></thead>
+<tbody>
+<tr><th scope="row">Status</th><td>{{ a.status|capitalize }}</td><td>{{ b.status|capitalize }}</td>{% if deltas %}<td></td>{% endif %}</tr>
+{% for name,label in [('known_on','Knowledge cutoff'),('lead','Lead times'),('demand','Demand'),('min_service','Minimum fill (%)')] %}
+<tr><th scope="row">{{ label }}</th><td>{{ left.scenario|attr(name) }}</td><td>{{ right.scenario|attr(name) }}</td>{% if deltas %}<td></td>{% endif %}</tr>{% endfor %}
+<tr><th scope="row">Alternate lanes</th><td>{{ "Enabled" if left.scenario.allow_alternates else "Disabled" }}</td><td>{{ "Enabled" if right.scenario.allow_alternates else "Disabled" }}</td>{% if deltas %}<td></td>{% endif %}</tr>
+<tr><th scope="row">Purchase budget</th><td>{{ left.scenario.spend_limit|money if left.scenario.spend_limit is not none else "Unbounded" }}</td><td>{{ right.scenario.spend_limit|money if right.scenario.spend_limit is not none else "Unbounded" }}</td>{% if deltas %}<td></td>{% endif %}</tr>
+<tr><th scope="row">Events</th><td>{{ a.event_ids|join(', ') or 'None' }}</td><td>{{ b.event_ids|join(', ') or 'None' }}</td>{% if deltas %}<td></td>{% endif %}</tr>
+{% if deltas %}{% for name,label in [('purchase','Purchase cost'),('holding','Holding cost'),('shortage','Unserved units'),('served','Served units'),('objective','Cost including shortage penalty')] %}
+<tr><th scope="row">{{ label }}</th>
+{% if name in ('shortage','served') %}<td>{{ a.totals[name] }}</td><td>{{ b.totals[name] }}</td><td>{{ '%+d'|format(deltas[name]) }}</td>
+{% else %}<td>{{ a.totals[name]|money }}</td><td>{{ b.totals[name]|money }}</td><td>{{ deltas[name]|money }}</td>{% endif %}</tr>{% endfor %}
+<tr><th scope="row">Stress replay shortfall</th><td>{{ a.stress.shortage }}</td><td>{{ b.stress.shortage }}</td><td>{{ '%+d'|format(b.stress.shortage - a.stress.shortage) }}</td></tr>{% endif %}
+</tbody></table></div></section>
+{% if not deltas %}<p>Cost and service differences require two feasible plans.</p>{% endif %}
+{% endblock %}

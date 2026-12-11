@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block content %}
+<a class="back" href="{{ url_for('home') }}">← Workspace</a>
+<div class="head"><div><h1>{{ network.name }}</h1><p>{{ network.periods }} weeks from {{ network.start }} · {{ network.items|length }} SKU and site pairs</p></div>
+<a href="{{ url_for('original',key=key) }}">Export network</a></div>
+<div class="split"><div class="stack">
+<section class="panel"><div class="bar"><h2>Supplier network</h2></div><div class="scroll" tabindex="0" role="region" aria-label="Supplier dependency table"><table>
+<thead><tr><th scope="col">Supplier</th><th scope="col">Weekly units</th><th scope="col">Required upstream</th></tr></thead><tbody>
+{% for s in network.order() %}<tr><th scope="row">{{ s.name }}<small>{{ s.id }}</small></th><td>{{ s.capacity }}</td><td>{{ s.requires|join(', ') or 'Independent' }}</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><div class="bar"><h2>Disruption log</h2></div>{% if network.events %}
+<div class="scroll" tabindex="0" role="region" aria-label="Disruption history"><table><thead><tr><th scope="col">Event</th><th scope="col">Supplier</th><th scope="col">Observed</th><th scope="col">Affected weeks</th><th scope="col">Availability</th></tr></thead><tbody>
+{% for e in network.events %}<tr><th scope="row">{{ e.id }}</th><td>{{ e.supplier }}</td><td>{{ e.observed }}</td><td>{{ e.start + 1 }}–{{ e.end }}</td><td>{{ e.availability }}%</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="blank">No observed disruptions in this snapshot.</div>{% endif %}</section>
+<section class="panel inset"><h2>Saved scenarios</h2>{% if runs %}<ul>
+{% for r in runs %}<li><a href="{{ url_for('detail',run=r.id) }}">{{ r.name }}</a> · {{ r.status }}</li>{% endfor %}
+</ul>{% else %}<p>This network has no saved scenarios.</p>{% endif %}</section>
+</div><aside class="panel inset"><h2>Create scenario</h2>
+<form method="post" class="form" action="{{ url_for('new_scenario',key=key) }}">
+<input type="hidden" name="csrf" value="{{ csrf }}"><label for="name">Scenario name</label><input name="name" id="name" maxlength="88" required>
+<label for="known_on">Event knowledge cutoff</label><input type="date" name="known_on" id="known_on" value="{{ today }}" required>
+<div class="form-columns"><div><label for="lead">Lead times</label><select id="lead" name="lead"><option value="median">Median</option><option value="slow">Slow (P90)</option></select></div>
+<div><label for="demand">Demand</label><select id="demand" name="demand"><option value="point">Point forecast</option><option value="high">High stress</option></select></div></div>
+<label class="check"><input type="checkbox" value="yes" name="alternates"> Enable alternate lanes</label>
+<label for="service">Minimum fill (%)</label><input type="number" name="service" id="service" min="0" max="100" value="0" required>
+<label for="spend_limit">Purchase budget (cents, optional)</label><input type="number" name="spend_limit" id="spend_limit" min="0" max="1000000000000">
+<details><summary>Simulate a supplier disruption</summary>
+<div class="form nested"><label for="supplier">Supplier</label><select id="supplier" name="supplier"><option value="">No additional disruption</option>
+{% for s in network.suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+<div class="form-columns"><div><label for="week_start">Start index</label><input type="number" id="week_start" name="week_start" min="0" max="{{ network.periods - 1 }}" value="0"></div>
+<div><label for="week_end">End index (exclusive)</label><input type="number" id="week_end" name="week_end" min="1" max="{{ network.periods }}" value="1"></div></div>
+<small>Index 0 is the first week.</small><label for="remaining">Remaining capacity (%)</label><input type="number" id="remaining" name="remaining" min="0" max="100" value="0"></div>
+</details><button>Solve scenario</button></form></aside></div>
+{% endblock %}
