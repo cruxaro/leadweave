@@ -185,3 +185,12 @@ def test_persistence_signed_form_compare_and_cli_replay(tmp_path):
     history.write_text(json.dumps(altered))
     assert subprocess.run(cmd, check=False, capture_output=True).returncode == 1
     assert c.get("/", base_url="http://elsewhere.invalid").status_code == 400
+
+
+def test_replay_rejects_a_json_array_without_a_traceback(tmp_path, capsys):
+    from leadweave.cli import main
+
+    record = tmp_path / "wrong-replay.json"
+    record.write_text("[]", encoding="utf-8")
+    assert main(["replay", str(record)]) == 1
+    assert capsys.readouterr().err == "replay requires an object with network, scenario and result\n"

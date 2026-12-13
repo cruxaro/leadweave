@@ -58,6 +58,8 @@ def main(argv=None):
             import json
 
             body = json.loads(raw)
+            if not isinstance(body, dict) or not {"network", "scenario", "result"} <= body.keys():
+                raise ValueError("replay requires an object with network, scenario and result")
             result = solve(
                 Network.model_validate(body["network"]), Scenario.model_validate(body["scenario"])
             )
