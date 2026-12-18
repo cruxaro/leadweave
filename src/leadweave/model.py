@@ -181,9 +181,9 @@ def sha(value):
     return hashlib.sha256(canonical(value).encode()).hexdigest()
 
 
-def strict_json(raw):
-    if len(raw) > MAX_INPUT:
-        raise ValueError("JSON input exceeds 192,000 bytes")
+def strict_json(raw, *, limit=MAX_INPUT):
+    if len(raw) > limit:
+        raise ValueError(f"JSON input exceeds {limit:,} bytes")
 
     def pairs(entries):
         obj = dict(entries)
@@ -192,6 +192,21 @@ def strict_json(raw):
         return obj
 
     try:
-        return json.loads(raw, object_pairs_hook=pairs, parse_constant=lambda value: int(value))
+        value = json.loads(raw, object_pairs_hook=pairs, parse_constant=lambda value: int(value))
+
+        # The decoder's own recursion limit varies by Python version. Bound
+        # nesting before passing any record to validation or canonicalization.
+        def check_depth(item, depth):
+            if depth > 128:
+                raise ValueError("excessive nesting")
+            if isinstance(item, dict):
+                item = item.values()
+            elif not isinstance(item, list):
+                return
+            for child in item:
+                check_depth(child, depth + 1)
+
+        check_depth(value, 0)
+        return value
     except (RecursionError, UnicodeError, ValueError) as exc:
         raise ValueError("JSON is invalid, too deeply nested or contains duplicate fields") from exc
