@@ -55,9 +55,7 @@ def main(argv=None):
                 raw = stream.read(2_000_001)
             if len(raw) > 2_000_000:
                 raise ValueError("record exceeds 2 MB")
-            import json
-
-            body = json.loads(raw)
+            body = strict_json(raw, limit=2_000_000)
             if not isinstance(body, dict) or not {"network", "scenario", "result"} <= body.keys():
                 raise ValueError("replay requires an object with network, scenario and result")
             result = solve(

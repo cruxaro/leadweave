@@ -193,4 +193,23 @@ def test_replay_rejects_a_json_array_without_a_traceback(tmp_path, capsys):
     record = tmp_path / "wrong-replay.json"
     record.write_text("[]", encoding="utf-8")
     assert main(["replay", str(record)]) == 1
-    assert capsys.readouterr().err == "replay requires an object with network, scenario and result\n"
+    assert (
+        capsys.readouterr().err == "replay requires an object with network, scenario and result\n"
+    )
+
+
+def test_replay_rejects_ambiguous_and_deep_records(tmp_path, capsys):
+    from leadweave.cli import main
+
+    record = tmp_path / "invalid.json"
+    for raw in (
+        '{"network":{}, "network":{}, "scenario":{}, "result":{}}',
+        '{"network":{}, "scenario":{}, "result":{"cost":1,"cost":2}}',
+        '{"network":{}, "scenario":{}, "result":NaN}',
+        "[" * 3000 + "]" * 3000,
+    ):
+        record.write_text(raw, encoding="utf-8")
+        assert main(["replay", str(record)]) == 1
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err.startswith("JSON is invalid")
